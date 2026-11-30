@@ -73,7 +73,7 @@ async function userEmail(request, env) {
 }
 
 function json(body, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 }
 
 function isAdmin(email, env) {
@@ -97,6 +97,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const isApi = url.pathname.startsWith('/api/');
+    // Block cross-site requests that change data (CSRF). Browsers send Sec-Fetch-Site; our own pages are same-origin.
+    if (isApi && request.method !== 'GET' && request.method !== 'HEAD' && request.headers.get('sec-fetch-site') === 'cross-site') return json({ error: 'cross-site request blocked' }, 403);
     const email = await userEmail(request, env);
     if (!email) return isApi ? json({ error: 'not signed in' }, 401) : new Response('Sign in required', { status: 401 });
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tonerly Quotes</title>
-<meta name="description" content="Quote printers, find the right model on a customer call.">
+<title>Tonerly Quotes: printer and toner quotes</title>
+<meta name="description" content="Tonerly Quotes is a mobile-friendly quoting tool for printer and toner dealers. Look up toner, ink and drum part numbers for 1,600+ printers and send a clean quote.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
@@ -139,19 +139,30 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
   .brand span{display:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.btn{transition:none}.card:hover{transform:none}}
+.price-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:46rem;margin:36px auto 0}
+.plan{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.plan.best{border-color:var(--accent);box-shadow:var(--shadow)}
+.plan .amt{font-family:var(--font-display);font-weight:600;font-size:2.4rem;letter-spacing:-.02em}
+.plan .amt small{font-size:1rem;font-weight:500;color:var(--muted)}
+.plan p{color:var(--muted);font-size:1rem}
+.plan .tag{align-self:flex-start;background:var(--tint);color:var(--accent);font-family:var(--font-display);font-weight:500;font-size:.78rem;padding:4px 10px;border-radius:999px}
+.fine{max-width:46rem;margin:20px auto 0;color:var(--muted);font-size:.95rem;text-align:center}
+.contact{text-align:center}.contact p{color:var(--muted);margin-top:12px}.contact a{color:var(--accent);font-weight:700}
+@media (max-width:640px){.price-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 
 <header class="nav">
   <div class="in">
-    <a class="brand" href="index.html"><i aria-hidden="true"></i><span>Tonerly Quotes</span></a>
+    <a class="brand" href="/"><i aria-hidden="true"></i><span>Tonerly Quotes</span></a>
     <nav class="links" aria-label="Main">
-      <a href="quote.html">Quote</a>
-      <a href="customers.html">Customers</a>
-      <a href="/cdn-cgi/access/logout">Sign out</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="faq.html">FAQ</a>
+      <a href="#contact">Contact</a>
     </nav>
-    <a class="btn primary sm cta" href="quote.html">Start a quote</a>
+    <a class="btn primary sm cta" href="tools.html">Sign in</a>
   </div>
 </header>
 
@@ -159,13 +170,14 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
   <section class="hero">
     <div class="in">
       <div>
-        <div class="eyebrow">For printer and toner sales</div>
+        <div class="eyebrow">For printer and toner dealers</div>
         <h1>Quote any printer before the call ends</h1>
-        <p class="lead">Pick the printer, get the toner and drum part numbers, set your price and hand over a clean quote. Everything works on your phone.</p>
+        <p class="lead">Tonerly Quotes is an online tool for printer and toner sales teams. Pick the printer, get the toner, ink and drum part numbers with page yields, set your own price and send a clean quote with your logo. It works on your phone.</p>
         <div class="actions">
-          <a class="btn primary" href="quote.html">Start a quote</a>
+          <a class="btn primary" href="#pricing">See pricing</a>
+          <a class="btn ghost" href="tools.html">Sign in</a>
         </div>
-        <p class="note"><span id="mcount">1631 models from 8 brands.</span> Sign-in required.</p>
+        <p class="note">Over 1,600 printer models from 8 brands. Made in Alberta, Canada.</p>
       </div>
       <div class="mock" aria-label="Sample quote">
         <div class="mock-h"><div><b>Quote</b><br><span>Sample, for illustration</span></div><span class="chip">Draft</span></div>
@@ -184,55 +196,54 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
     </div>
   </section>
 
-  <section class="block" id="tools">
+  <section class="block" id="features">
     <div class="in">
       <div class="head">
-        <div class="eyebrow">The tools</div>
+        <div class="eyebrow">What you get</div>
         <h2>Everything you need on a customer call</h2>
-        <p>Eight tools that share one printer list. Open the one you need.</p>
+        <p>One printer list, several tools. Sign in to use them.</p>
       </div>
       <div class="grid">
-        <a class="card" href="quote.html"><div class="ico">Q</div><h3>Quote Builder</h3><p>Add several printers, choose toners and drums, and print or save a PDF quote with your logo.</p><span class="go">Open the quote builder →</span></a>
-        <a class="card" href="lookup.html"><div class="ico">L</div><h3>Quick Lookup</h3><p>Search any printer or any toner, ink or drum part number. No quote or client needed.</p><span class="go">Open quick lookup →</span></a>
-        <a class="card" href="supplies.html"><div class="ico">C</div><h3>Client Supplies</h3><p>Pick a saved client and see their printers with the toner and drum each one takes.</p><span class="go">Open client supplies →</span></a>
-        <a class="card" href="customers.html"><div class="ico">C</div><h3>Customers</h3><p>Your saved customer list with contact details and notes. Open their quotes from here.</p><span class="go">Open customers →</span></a>
-        <a class="card" href="prices.html"><div class="ico">$</div><h3>My Prices</h3><p>Your saved selling prices and private costs in one place. Import a price list or remove saved prices.</p><span class="go">Open my prices →</span></a>
-        <a class="card" href="machine.html"><div class="ico">M</div><h3>Machine Quote</h3><p>A blank template to quote a printer itself: machines, options, services, service plan, payment and totals. Save it under a customer.</p><span class="go">Open machine quote →</span></a>
-        </div>
+        <div class="card"><div class="ico">Q</div><h3>Quote Builder</h3><p>Add several printers, choose toners, inks and drums, and print or save a PDF quote with your logo.</p></div>
+        <div class="card"><div class="ico">L</div><h3>Quick Lookup</h3><p>Search any printer or any toner, ink or drum part number, including which printers use it.</p></div>
+        <div class="card"><div class="ico">C</div><h3>Client Supplies</h3><p>Pick a saved client and see their printers with the toner and drum each one takes.</p></div>
+        <div class="card"><div class="ico">C</div><h3>Customers</h3><p>Your saved customer list with contact details, notes and quotes.</p></div>
+        <div class="card"><div class="ico">$</div><h3>My Prices</h3><p>Your selling prices and private costs, saved to your login. Import a price list from Excel.</p></div>
+        <div class="card"><div class="ico">M</div><h3>Machine Quote</h3><p>A template to quote a printer itself with options, service plan, payment and totals.</p></div>
+      </div>
     </div>
   </section>
 
-  <section class="block soft">
+  <section class="block soft" id="pricing">
     <div class="in">
-      <div class="row">
-        <div class="txt">
-          <div class="eyebrow">Parts and prices</div>
-          <h2>Toner and drum part numbers fill in for you</h2>
-          <p>Pick a printer and its cartridges appear with page yields and prices where they are on file. Add as many toners per printer as the customer needs.</p>
-          <ul><li>Original and compatible options in one list</li><li>Extra lines for colour sets and other supplies</li></ul>
+      <div class="head" style="text-align:center;margin-inline:auto">
+        <div class="eyebrow">Pricing</div>
+        <h2>Simple pricing in Canadian dollars</h2>
+        <p>One subscription per user. Your prices, costs, customers and quotes stay private to your login.</p>
+      </div>
+      <div class="price-grid">
+        <div class="plan">
+          <h3>Monthly</h3>
+          <div class="amt">$19.99 <small>CAD / month</small></div>
+          <p>Billed every month. Cancel any time.</p>
         </div>
-        <div class="panel" aria-hidden="true">
-          <div class="field">Toner<div>TN830XL · 3,000 pg · $117.99</div></div>
-          <div class="two"><div class="field">Qty<div>2</div></div><div class="field">Unit price<div>117.99</div></div></div>
-          <div class="field">Drum<div>DR830 · 15,000 pg · $179.99</div></div>
+        <div class="plan best">
+          <span class="tag">2 months free</span>
+          <h3>Yearly</h3>
+          <div class="amt">$199.90 <small>CAD / year</small></div>
+          <p>Pay for 10 months and get 12. Billed once a year.</p>
         </div>
       </div>
+      <p class="fine">Plus applicable taxes. Subscriptions renew automatically until cancelled. All sales are final and fees are not refundable. See the <a href="terms.html">Terms of Service</a>. To get started, email <a href="mailto:sales@tonerlyquotes.ca">sales@tonerlyquotes.ca</a> or sign in to request access.</p>
+    </div>
+  </section>
 
-      
-
-      <div class="row">
-        <div class="txt">
-          <div class="eyebrow">Ready to send</div>
-          <h2>A clean quote with your logo on it</h2>
-          <p>Upload your logo once and it appears on every quote you make. Print it or save it as a PDF to email.</p>
-          <ul><li>One logo per login, saved for next time</li><li>Works on your phone and your computer</li></ul>
-        </div>
-        <div class="panel" aria-hidden="true">
-          <div class="mock-h"><b>Your logo here</b><span class="chip">PDF</span></div>
-          <div class="mrow"><b>Brother HL-L2405W</b><span class="p">x 1</span><span class="s">Quote number and date</span></div>
-          <div class="mtot"><span>Total</span><span>$312.88</span></div>
-        </div>
-      </div>
+  <section class="block" id="contact">
+    <div class="in contact">
+      <div class="eyebrow">Contact</div>
+      <h2>Questions? Talk to us</h2>
+      <p>Email <a href="mailto:sales@tonerlyquotes.ca">sales@tonerlyquotes.ca</a> for pricing, access or support.</p>
+      <p>18419141 Canada Inc., Alberta, Canada</p>
     </div>
   </section>
 
@@ -240,20 +251,16 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
     <div class="in">
       <h2>Start your next quote now</h2>
       <p>Choose the printer, check the toner and send a price.</p>
-      <a class="btn primary" href="quote.html">Start a quote</a>
+      <a class="btn primary" href="tools.html">Sign in</a>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="in">
-    <span>Tonerly Quotes</span>
-    <nav aria-label="Footer"><a href="quote.html">Quote</a><a href="supplies.html">Clients</a><a href="customers.html">Customers</a><a href="faq.html">FAQ</a><a href="feedback.html">Report a part issue</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="/cdn-cgi/access/logout">Sign out</a></nav>
+    <span>&copy; 2026 18419141 Canada Inc. Tonerly Quotes.</span>
+    <nav aria-label="Footer"><a href="faq.html">FAQ</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="mailto:sales@tonerlyquotes.ca">sales@tonerlyquotes.ca</a><a href="tools.html">Sign in</a></nav>
   </div>
 </footer>
-<script>
-fetch('/api/count').then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.models){var e=document.getElementById('mcount');if(e)e.textContent=j.models.toLocaleString('en-US')+' models from '+j.brands+' brands.'}}).catch(function(){});
-fetch('/api/me').then(function(r){return r.json()}).then(function(j){if(!j.admin)return;var a=document.createElement('a');a.href='admin.html';a.textContent='Approve access'+(j.pending?' ('+j.pending+' waiting)':'');a.style.cssText='display:block;text-align:center;margin:16px;color:#0b5cad;font:16px system-ui,sans-serif';document.body.appendChild(a)}).catch(function(){});
-</script>
 </body>
 </html>

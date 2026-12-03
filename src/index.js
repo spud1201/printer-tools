@@ -92,6 +92,48 @@ function pendingPage(email) {
   return new Response(html, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+// Stripe webhook: a paid invoice approves the payer's email until the end of the paid period (plus a short grace).
+// No renewal means the key simply expires. Emails approved by hand have no expiry and are never touched.
+async function stripeValid(request, raw, secret) {
+  const h = request.headers.get('stripe-signature') || '';
+  const parts = Object.fromEntries(h.split(',').map((p) => { const i = p.indexOf('='); return [p.slice(0, i).trim(), p.slice(i + 1)]; }));
+  const t = Number(parts.t);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300 || !parts.v1) return false;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(t + '.' + raw)));
+  const hex = Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
+  if (hex.length !== parts.v1.length) return false;
+  let d = 0;
+  for (let i = 0; i < hex.length; i++) d |= hex.charCodeAt(i) ^ parts.v1.charCodeAt(i);
+  return d === 0;
+}
+
+async function stripeWebhook(request, env, ctx) {
+  if (!env.STRIPE_WEBHOOK_SECRET) return json({ error: 'not configured' }, 503);
+  const raw = await request.text();
+  if (raw.length > 500000 || !(await stripeValid(request, raw, env.STRIPE_WEBHOOK_SECRET))) return json({ error: 'bad signature' }, 400);
+  let ev;
+  try { ev = JSON.parse(raw); } catch (e) { return json({ error: 'bad json' }, 400); }
+  if (ev.type === 'invoice.paid') {
+    const inv = (ev.data && ev.data.object) || {};
+    const email = String(inv.customer_email || '').trim().toLowerCase();
+    const lines = (inv.lines && inv.lines.data) || [];
+    let end = 0;
+    for (const l of lines) if (l.period && l.period.end > end) end = l.period.end;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 200 && end && inv.amount_paid > 0) {
+      const ttl = Math.min(Math.max(Math.floor(end - Date.now() / 1000) + 3 * 86400, 86400), 400 * 86400);
+      const cur = await env.PRICES.getWithMetadata('ok:' + email);
+      const manual = cur.value !== null && !(cur.metadata && cur.metadata.src === 'stripe');
+      if (!manual) {
+        await env.PRICES.put('ok:' + email, '1', { expirationTtl: ttl, metadata: { src: 'stripe' } });
+        await env.PRICES.delete('pend:' + email);
+        if (cur.value === null) ctx.waitUntil(notify(env, 'New paid subscriber: ' + email, email + ' paid and now has access to Tonerly Quotes.'));
+      }
+    }
+  }
+  return json({ received: true });
+}
+
 const PUBLIC_PATHS = new Set(['/', '/index.html', '/terms', '/terms.html', '/privacy', '/privacy.html', '/faq', '/faq.html']);
 let COUNT = null;
 export default {
@@ -100,6 +142,7 @@ export default {
     const isApi = url.pathname.startsWith('/api/');
     // Block cross-site requests that change data (CSRF). Browsers send Sec-Fetch-Site; our own pages are same-origin.
     if (isApi && request.method !== 'GET' && request.method !== 'HEAD' && request.headers.get('sec-fetch-site') === 'cross-site') return json({ error: 'cross-site request blocked' }, 403);
+    if (url.pathname === '/api/stripe-webhook' && request.method === 'POST') return stripeWebhook(request, env, ctx);
     // Public pages (home, legal, FAQ) are open to everyone, including payment-provider reviewers. Static files only, no data.
     if ((request.method === 'GET' || request.method === 'HEAD') && PUBLIC_PATHS.has(url.pathname)) return env.ASSETS.fetch(request);
     const email = await userEmail(request, env);

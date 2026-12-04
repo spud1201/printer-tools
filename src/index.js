@@ -134,7 +134,7 @@ async function stripeWebhook(request, env, ctx) {
   return json({ received: true });
 }
 
-const PUBLIC_PATHS = new Set(['/', '/index.html', '/terms', '/terms.html', '/privacy', '/privacy.html', '/faq', '/faq.html']);
+const PUBLIC_PATHS = new Set(['/', '/index.html', '/logo.png', '/terms', '/terms.html', '/privacy', '/privacy.html', '/faq', '/faq.html']);
 let COUNT = null;
 export default {
   async fetch(request, env, ctx) {

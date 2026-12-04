@@ -150,6 +150,19 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
 .fine{max-width:46rem;margin:20px auto 0;color:var(--muted);font-size:.95rem;text-align:center}
 .contact{text-align:center}.contact p{color:var(--muted);margin-top:12px}.contact a{color:var(--accent);font-weight:700}
 @media (max-width:640px){.price-grid{grid-template-columns:minmax(0,1fr)}}
+.try{padding-block:8px 56px}
+.try .box{max-width:46rem;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:24px}
+.try h2{font-size:1.5rem}.try .sub{color:var(--muted);margin-top:6px}
+.try input{width:100%;margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:1rem;background:var(--bg);color:var(--ink)}
+.try input:focus{outline:2px solid var(--accent);outline-offset:1px}
+#tryout{margin-top:14px;display:grid;gap:8px}
+.try .pick{display:flex;justify-content:space-between;gap:12px;text-align:left;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.try .pick span{color:var(--muted);font-size:.9rem}
+.try .res{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.try .res h3{font-size:1.05rem;margin-bottom:8px}
+.try .part{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:.97rem}
+.try .part span{color:var(--muted)}
+.try .gate{color:var(--muted);font-size:.97rem}.try .gate a{color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -186,6 +199,17 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
         <div class="mrow"><b>Toner TN830XL</b><span class="p">$117.99</span><span class="s">3,000 pages, original</span></div>
         <div class="mrow"><b>Drum DR830</b><span class="p">$179.99</span><span class="s">15,000 pages, original</span></div>
         <div class="mtot"><span>Subtotal</span><span>$297.98</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="try" id="try">
+    <div class="in">
+      <div class="box">
+        <h2>Try it: find a printer's toner</h2>
+        <p class="sub">Type a model such as "HL-L2405W", "M404" or "ET-2850". This demo covers 18 popular printers. The full tool covers 1,631.</p>
+        <input id="tryq" type="search" placeholder="Search a printer model" autocomplete="off" aria-label="Search a printer model">
+        <div id="tryout" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -265,5 +289,30 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
     <nav aria-label="Footer"><a href="faq.html">FAQ</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="mailto:sales@tonerlyquotes.ca">sales@tonerlyquotes.ca</a><a href="tools.html">Sign in</a></nav>
   </div>
 </footer>
+<script>
+(function(){
+var S=[{"b":"Brother","m":"HL-L2405W","t":"Mono laser printer","c":[["TN830",1200],["TN830XL",3000]],"d":[["DR830",15000]]},{"b":"Brother","m":"HL-L2460DW","t":"Mono laser printer","c":[["TN830",1200],["TN830XL",3000]],"d":[["DR830",15000]]},{"b":"Brother","m":"HL-L2370DW","t":"Mono laser printer","c":[["TN730",1200],["TN760",3000]],"d":[["DR730",12000]]},{"b":"Brother","m":"HL-L3280CDW","t":"Colour laser printer","c":[["TN229BK",1500],["TN229C",1200],["TN229M",1200],["TN229Y",1200],["TN229XLBK",3000],["TN229XLC",2300],["TN229XLM",2300],["TN229XLY",2300]],"d":[["DR229CL",20000]]},{"b":"Brother","m":"MFC-L2750DW","t":"Mono laser all-in-one","c":[["TN730",1200],["TN760",3000]],"d":[["DR730",12000]]},{"b":"HP","m":"LaserJet Pro M404dn","t":"Mono laser printer","c":[["Black 58A CF258A",3000],["Black 58X CF258X",10000]],"d":[]},{"b":"HP","m":"LaserJet Pro M428fdw","t":"Mono laser all-in-one","c":[["Black 58A CF258A",3000],["Black 58X CF258X",10000]],"d":[]},{"b":"HP","m":"Color LaserJet Pro M255dw","t":"Colour laser printer","c":[["Black 206A W2110A",1350],["Cyan 206A W2111A",1250],["Yellow 206A W2112A",1250],["Magenta 206A W2113A",1250],["Black 206X W2110X",3150],["Cyan 206X W2111X",2450],["Yellow 206X W2112X",2450],["Magenta 206X W2113X",2450]],"d":[]},{"b":"HP","m":"Color LaserJet Pro MFP M479fdw","t":"Colour laser all-in-one","c":[["Black 414A W2020A",2400],["Black 414X W2020X",7500],["Cyan 414A W2021A",2100],["Yellow 414A W2022A",2100],["Magenta 414A W2023A",2100],["Cyan 414X W2021X",6000],["Yellow 414X W2022X",6000],["Magenta 414X W2023X",6000]],"d":[]},{"b":"Canon","m":"imageCLASS MF445dw","t":"Mono laser all-in-one","c":[["057",3100],["057H",10000]],"d":[]},{"b":"Canon","m":"imageCLASS LBP236dw","t":"Mono laser printer","c":[["057",3100],["057H",10000]],"d":[]},{"b":"Canon","m":"imageCLASS MF264dw","t":"Mono laser all-in-one","c":[["051 2168C001",1700],["051H 2169C001",4100]],"d":[]},{"b":"Epson","m":"EcoTank ET-2850","t":"Colour inkjet all-in-one","c":[["T522 black",4500],["T522 colour",7500]],"d":[]},{"b":"Epson","m":"WorkForce Pro WF-C5390","t":"Colour inkjet printer","c":[["T10S black",3000],["T10S cyan",3000],["T10S magenta",3000],["T10S yellow",3000],["T10W120",5000],["T10W220",5000],["T10W320",5000],["T10W420",5000],["T10Y black",10000]],"d":[]},{"b":"Lexmark","m":"MS431dn","t":"Mono laser printer","c":[["55B1000",3000],["55B1H00",15000],["55B1X00",20000]],"d":[["Imaging unit 55B0ZA0",40000]]},{"b":"Lexmark","m":"MS521dn","t":"Mono laser printer","c":[["56F1000",6000],["56F1H00",15000],["56F1X00",20000],["56F1U00",25000]],"d":[["Imaging unit 56F0Z00",60000]]},{"b":"Xerox","m":"Xerox B230","t":"Mono laser printer","c":[["Black 006R04399",1200],["Black 006R04400",3000],["Black 006R04401",6000]],"d":[["Drum 013R00691",12000]]},{"b":"Xerox","m":"Xerox C230","t":"Colour laser printer","c":[["Black 006R04383",1500],["Cyan 006R04384",1500],["Magenta 006R04385",1500],["Yellow 006R04386",1500],["Black 006R04391",3000],["Cyan 006R04392",2500],["Magenta 006R04393",2500],["Yellow 006R04394",2500]],"d":[]}];
+var q=document.getElementById('tryq'),out=document.getElementById('tryout');
+function esc(x){return String(x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function yl(n){return n?n.toLocaleString('en-US')+' pages':''}
+function show(p){
+  var h='<div class="res"><h3>'+esc(p.b+' '+p.m)+'</h3><div class="gate" style="margin-bottom:6px">'+esc(p.t)+'</div>';
+  p.c.forEach(function(x){h+='<div class="part"><b>'+esc(x[0])+'</b><span>'+yl(x[1])+'</span></div>'});
+  p.d.forEach(function(x){h+='<div class="part"><b>Drum '+esc(x[0])+'</b><span>'+yl(x[1])+'</span></div>'});
+  h+='<p class="gate" style="margin-top:10px">Set your own price and add it to a quote. <a href="#pricing">See pricing</a> or <a href="tools.html">sign in</a>.</p></div>';
+  out.innerHTML=h;
+}
+function run(){
+  var v=q.value.trim().toLowerCase();
+  if(!v){out.innerHTML='';return}
+  var m=S.filter(function(p){return (p.b+' '+p.m).toLowerCase().indexOf(v)>=0});
+  if(!m.length){out.innerHTML='<p class="gate">That printer is not in the demo. The full tool covers 1,631 models. <a href="#pricing">Subscribe</a> or <a href="tools.html">sign in</a> to search them all.</p>';return}
+  if(m.length===1){show(m[0]);return}
+  out.innerHTML=m.slice(0,6).map(function(p,i){return '<button type="button" class="pick" data-i="'+S.indexOf(p)+'"><b>'+esc(p.b+' '+p.m)+'</b><span>'+esc(p.t)+'</span></button>'}).join('');
+}
+q.addEventListener('input',run);
+out.addEventListener('click',function(e){var b=e.target.closest('.pick');if(b)show(S[+b.getAttribute('data-i')])});
+})();
+</script>
 </body>
 </html>

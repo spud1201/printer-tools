@@ -10,6 +10,10 @@
   "kv_namespaces": [
     { "binding": "PRICES", "id": "5c58bdc6cf7043ba96c5f9f2b74e00a0" }
   ],
+  "r2_buckets": [
+    { "binding": "BACKUPS", "bucket_name": "printer-tools-backups" }
+  ],
+  "triggers": { "crons": ["17 9 * * *"] },
   "send_email": [
     { "name": "NOTIFY", "destination_address": "amirothomas@gmail.com" }
   ],

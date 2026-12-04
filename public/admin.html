@@ -9,6 +9,10 @@ input{font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px;flex:1;mi
 <section><h2>Approved people</h2><div id="a" class="m">Loading…</div>
 <div class="r"><input id="n" type="email" placeholder="Add an email directly"><button id="add">Approve</button></div></section>
 <section><h2>Part number reports</h2><div id="fb" class="m">Loading…</div></section>
+<section><h2>Backups</h2><p class="m">A copy of all dealer data (prices, customers, quotes, logos and the approved list) is saved every night and kept for 30 days. Restoring first saves a copy of the current data.</p>
+<div class="r"><button id="bk">Back up now</button></div>
+<div class="r"><input id="rem" type="email" placeholder="Dealer email, to restore only that dealer"></div>
+<div id="bl" class="m">Loading…</div></section>
 <p class="m" id="msg"></p></main>
 <script>
 function $(i){return document.getElementById(i)}
@@ -24,5 +28,13 @@ function loadFb(){fetch('/api/feedback').then(function(r){return r.json()}).then
 L.forEach(function(o){var d=document.createElement('div');d.className='r';var s=document.createElement('span');s.className='e';
 s.textContent=new Date(o.ts).toLocaleDateString()+' · '+esc(o.email)+' · '+esc(o.model)+' · '+esc(o.kind)+(o.part?' · part: '+esc(o.part):'')+(o.correct?' · correct: '+esc(o.correct):'')+(o.details?' — '+esc(o.details):'');d.appendChild(s);
 var x=document.createElement('button');x.className='g';x.textContent='Done';x.onclick=function(){fetch('/api/feedback?id='+encodeURIComponent(o.id),{method:'DELETE'}).then(loadFb)};d.appendChild(x);el.appendChild(d)})}).catch(function(){$('fb').textContent='Could not load'})}
-load();loadFb();
+function bkPost(b,ok){fetch('/api/admin/backup',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()}).then(function(j){$('msg').textContent=j.ok?ok(j):(j.error||'Failed');loadBk()}).catch(function(){$('msg').textContent='Failed'})}
+function loadBk(){fetch('/api/admin/backup').then(function(r){return r.json()}).then(function(j){var el=$('bl');el.textContent='';if(j.error){el.textContent=j.error;return}var L=j.items||[];if(!L.length){el.textContent='No backups yet. Press Back up now.';return}
+L.forEach(function(o){var d=document.createElement('div');d.className='r';var s=document.createElement('span');s.className='e';s.textContent=o.name+' · '+Math.max(1,Math.round(o.size/1024))+' KB';d.appendChild(s);var w=document.createElement('span');
+var a=document.createElement('a');a.href='/api/admin/backup?download='+encodeURIComponent(o.name);a.textContent='Download';a.style.marginRight='10px';w.appendChild(a);
+var r1=document.createElement('button');r1.className='g';r1.textContent='Restore dealer';r1.onclick=function(){var e=$('rem').value.trim();if(!e){$('msg').textContent='Type the dealer email above first.';return}if(confirm('Restore '+e+' from '+o.name+'? Their current prices, customers, quotes and logo will be replaced.'))bkPost({action:'restore',date:o.name,scope:'user',email:e},function(j){return 'Restored '+j.restored+' items.'})};w.appendChild(r1);
+var r2=document.createElement('button');r2.className='g';r2.style.marginLeft='6px';r2.textContent='Restore all';r2.onclick=function(){if(confirm('Restore EVERYTHING from '+o.name+'? All dealers current data will be replaced by this copy. A copy of the current data is saved first.'))bkPost({action:'restore',date:o.name,scope:'all'},function(j){return 'Restored '+j.restored+' items.'})};w.appendChild(r2);
+d.appendChild(w);el.appendChild(d)})}).catch(function(){$('bl').textContent='Could not load'})}
+$('bk').onclick=function(){$('msg').textContent='Backing up…';bkPost({action:'run'},function(j){return 'Backed up '+j.count+' items.'})};
+load();loadFb();loadBk();
 </script></body></html>

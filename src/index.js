@@ -136,7 +136,68 @@ async function stripeWebhook(request, env, ctx) {
 
 const PUBLIC_PATHS = new Set(['/', '/index.html', '/logo.png', '/terms', '/terms.html', '/privacy', '/privacy.html', '/faq', '/faq.html']);
 let COUNT = null;
+// Backups: a full copy of every KV key goes to R2 each night (kept 30 days) and on demand from the admin page.
+async function dumpAll(env) {
+  const names = [];
+  let cursor;
+  do {
+    const r = await env.PRICES.list({ limit: 1000, cursor });
+    for (const k of r.keys) names.push({ n: k.name, e: k.expiration || null, m: k.metadata || null });
+    cursor = r.list_complete ? undefined : r.cursor;
+  } while (cursor);
+  const out = {};
+  for (let i = 0; i < names.length; i += 100) {
+    const chunk = names.slice(i, i + 100);
+    const got = await env.PRICES.get(chunk.map((c) => c.n));
+    for (const c of chunk) {
+      const v = got.get(c.n);
+      if (v !== null && v !== undefined) out[c.n] = { v, e: c.e, m: c.m };
+    }
+  }
+  return { taken: new Date().toISOString(), count: Object.keys(out).length, keys: out };
+}
+
+async function runBackup(env, label) {
+  if (!env.BACKUPS) throw new Error('backup storage not connected');
+  const snap = await dumpAll(env);
+  const name = 'backups/' + (label || snap.taken.slice(0, 10)) + '.json';
+  await env.BACKUPS.put(name, JSON.stringify(snap), { httpMetadata: { contentType: 'application/json' } });
+  return { name, count: snap.count, taken: snap.taken };
+}
+
+async function pruneBackups(env, keep) {
+  const r = await env.BACKUPS.list({ prefix: 'backups/2' });
+  const names = r.objects.map((o) => o.key).sort();
+  for (const n of names.slice(0, Math.max(0, names.length - keep))) await env.BACKUPS.delete(n);
+}
+
+async function restoreBackup(env, date, scope, email) {
+  if (!env.BACKUPS) throw new Error('backup storage not connected');
+  if (!/^[0-9a-z-]{4,40}$/.test(date)) throw new Error('bad backup name');
+  const obj = await env.BACKUPS.get('backups/' + date + '.json');
+  if (!obj) throw new Error('backup not found');
+  const snap = JSON.parse(await obj.text());
+  await runBackup(env, 'pre-restore-' + new Date().toISOString().replace(/[:.]/g, '-'));
+  const userPrefixes = ['u:', 'cl:', 'prof:', 'logo:'];
+  let n = 0;
+  for (const [k, rec] of Object.entries(snap.keys)) {
+    if (scope === 'user' && !userPrefixes.some((pre) => k === pre + email)) continue;
+    const opts = {};
+    if (rec.e) { if (rec.e * 1000 < Date.now() + 90000) continue; opts.expiration = rec.e; }
+    if (rec.m) opts.metadata = rec.m;
+    await env.PRICES.put(k, rec.v, opts);
+    n++;
+  }
+  return n;
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil((async () => {
+      try { await runBackup(env); await pruneBackups(env, 30); }
+      catch (e) { await notify(env, 'Tonerly backup FAILED', String(e && e.message || e)); }
+    })());
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const isApi = url.pathname.startsWith('/api/');
@@ -165,6 +226,39 @@ export default {
       const o = { email, approved: true, admin };
       if (admin) o.pending = (await env.PRICES.list({ prefix: 'pend:', limit: 1000 })).keys.length;
       return json(o);
+    }
+
+    if (url.pathname === '/api/admin/backup') {
+      if (!admin) return json({ error: 'forbidden' }, 403);
+      if (!env.BACKUPS) return json({ error: 'Backup storage is not connected yet.' }, 503);
+      try {
+        if (request.method === 'GET') {
+          const r = await env.BACKUPS.list({ prefix: 'backups/' });
+          const items = r.objects.map((o) => ({ name: o.key.slice(8, -5), size: o.size, at: o.uploaded })).sort((a, b) => (a.name < b.name ? 1 : -1));
+          const dl = url.searchParams.get('download');
+          if (dl) {
+            if (!/^[0-9a-z-]{4,40}$/.test(dl)) return json({ error: 'bad name' }, 400);
+            const o = await env.BACKUPS.get('backups/' + dl + '.json');
+            if (!o) return json({ error: 'not found' }, 404);
+            return new Response(o.body, { headers: { 'content-type': 'application/json', 'content-disposition': 'attachment; filename="tonerly-backup-' + dl + '.json"', 'cache-control': 'no-store' } });
+          }
+          return json({ items });
+        }
+        if (request.method === 'POST') {
+          let b;
+          try { b = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+          if (b.action === 'run') { const r = await runBackup(env, new Date().toISOString().slice(0, 10)); await pruneBackups(env, 30); return json({ ok: true, ...r }); }
+          if (b.action === 'restore') {
+            const scope = b.scope === 'user' ? 'user' : 'all';
+            const target = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+            if (scope === 'user' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) return json({ error: 'bad email' }, 400);
+            const n = await restoreBackup(env, String(b.date || ''), scope, target);
+            return json({ ok: true, restored: n });
+          }
+          return json({ error: 'bad action' }, 400);
+        }
+        return json({ error: 'method not allowed' }, 405);
+      } catch (e) { return json({ error: String(e && e.message || e).slice(0, 200) }, 500); }
     }
 
     if (url.pathname === '/api/admin') {

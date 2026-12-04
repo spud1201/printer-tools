@@ -307,7 +307,9 @@ function run(){
   var v=nz(q.value);
   if(!v){out.innerHTML='';return}
   var toks=q.value.toLowerCase().split(/\s+/).map(nz).filter(Boolean);
-  var m=S.filter(function(p){var n=nz(p.b+p.m);return n.indexOf(v)>=0||toks.every(function(t){return n.indexOf(t)>=0})});
+  var nums=toks.filter(function(t){return /[0-9]/.test(t)});
+  var need=nums.length?nums:toks;
+  var m=S.filter(function(p){var n=nz(p.b+p.m);return n.indexOf(v)>=0||need.every(function(t){return n.indexOf(t)>=0})});
   if(!m.length){out.innerHTML='<p class="gate">That printer is not in the demo. The full tool covers 1,631 models. <a href="#pricing">Subscribe</a> or <a href="tools.html">sign in</a> to search them all.</p>';return}
   if(m.length===1){show(m[0]);return}
   out.innerHTML=m.slice(0,6).map(function(p,i){return '<button type="button" class="pick" data-i="'+S.indexOf(p)+'"><b>'+esc(p.b+' '+p.m)+'</b><span>'+esc(p.t)+'</span></button>'}).join('');

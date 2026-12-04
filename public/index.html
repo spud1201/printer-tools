@@ -191,7 +191,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
           <a class="btn primary" href="#pricing">See pricing</a>
           <a class="btn ghost" href="tools.html">Sign in</a>
         </div>
-        <p class="note">1,628 printer models from 8 brands. Made in Alberta, Canada.</p>
+        <p class="note">1,626 printer models from 8 brands. Made in Alberta, Canada.</p>
       </div>
       <div class="mock" aria-label="Sample quote">
         <div class="mock-h"><div><b>Quote</b><br><span>Sample, for illustration</span></div><span class="chip">Draft</span></div>
@@ -207,7 +207,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
     <div class="in">
       <div class="box">
         <h2>Try it: find a printer's toner</h2>
-        <p class="sub">Type a model such as "HL-L2405W", "M404" or "ET-2850". This demo covers 18 popular printers. The full tool covers 1,628.</p>
+        <p class="sub">Type a model such as "HL-L2405W", "M404" or "ET-2850". This demo covers 18 popular printers. The full tool covers 1,626.</p>
         <input id="tryq" type="search" placeholder="Search a printer model" autocomplete="off" aria-label="Search a printer model">
         <div id="tryout" aria-live="polite"></div>
       </div>
@@ -310,7 +310,7 @@ function run(){
   var nums=toks.filter(function(t){return /[0-9]/.test(t)});
   var need=nums.length?nums:toks;
   var m=S.filter(function(p){var n=nz(p.b+p.m);return n.indexOf(v)>=0||need.every(function(t){return n.indexOf(t)>=0})});
-  if(!m.length){out.innerHTML='<p class="gate">That printer is not in the demo. The full tool covers 1,628 models. <a href="#pricing">Subscribe</a> or <a href="tools.html">sign in</a> to search them all.</p>';return}
+  if(!m.length){out.innerHTML='<p class="gate">That printer is not in the demo. The full tool covers 1,626 models. <a href="#pricing">Subscribe</a> or <a href="tools.html">sign in</a> to search them all.</p>';return}
   if(m.length===1){show(m[0]);return}
   out.innerHTML=m.slice(0,6).map(function(p,i){return '<button type="button" class="pick" data-i="'+S.indexOf(p)+'"><b>'+esc(p.b+' '+p.m)+'</b><span>'+esc(p.t)+'</span></button>'}).join('');
 }

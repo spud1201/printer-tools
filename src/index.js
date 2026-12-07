@@ -134,7 +134,7 @@ async function stripeWebhook(request, env, ctx) {
   return json({ received: true });
 }
 
-const PUBLIC_PATHS = new Set(['/', '/index.html', '/logo.png', '/terms', '/terms.html', '/privacy', '/privacy.html', '/faq', '/faq.html', '/welcome', '/welcome.html']);
+const PUBLIC_PATHS = new Set(['/', '/index.html', '/logo.png', '/terms', '/terms.html', '/privacy', '/privacy.html', '/faq', '/faq.html', '/welcome', '/welcome.html', '/robots.txt', '/sitemap.xml']);
 let COUNT = null;
 // Backups: a full copy of every KV key goes to R2 each night (kept 30 days) and on demand from the admin page.
 async function dumpAll(env) {

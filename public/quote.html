@@ -189,7 +189,7 @@ details p{margin:.4rem 0 0;font-family:var(--font-data);font-size:.78rem;color:v
   <section class="card" aria-label="Quote text">
     <h2>Quote text</h2>
     <textarea id="qtext" readonly aria-label="Quote text"></textarea>
-    <div class="actions"><button id="print" class="primary" type="button">Print / Save as PDF</button><button id="copy" class="primary" type="button">Copy quote</button><button id="clear" type="button">Start a new quote</button></div>
+    <div class="actions"><button id="print" class="primary" type="button">Print / Save as PDF</button><button id="copy" class="primary" type="button">Copy quote</button><button id="email" class="primary" type="button">Email quote</button><button id="clear" type="button">Start a new quote</button></div>
     <div class="hint" id="copymsg"></div>
   </section>
 </div>
@@ -829,6 +829,20 @@ var DATA = [{"b":"Brother","m":"HL-L2405W","t":"Mono laser printer","p":null,"c"
     $('logofile').addEventListener('change',function(){ handleLogoFile(this.files&&this.files[0]); this.value=''; });
     $('logorm').addEventListener('click',function(){ LOGO=null; showLogo(); putLogo(null); });
     if($('print')) $('print').addEventListener('click',function(){ window.print(); });
+
+  function mailIt(text,subj,msg){
+    var url='mailto:?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(text);
+    if(url.length>1800){
+      var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); }catch(e){}
+      document.body.removeChild(ta);
+      if(navigator.clipboard&&navigator.clipboard.writeText){ try{ navigator.clipboard.writeText(text); }catch(e){} }
+      url='mailto:?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent('Paste the quote here.');
+      msg.textContent='The quote is long, so it was copied. Paste it into the email.';
+    } else { msg.textContent='Opening your email app.'; }
+    window.location.href=url;
+  }
+    $('email').addEventListener('click',function(){ mailIt($('qtext').value,'Quote'+(S.qno?' '+S.qno:'')+(S.qco?' from '+S.qco:''),$('copymsg')); });
     $('copy').addEventListener('click',function(){
       var t=$('qtext'), msg=$('copymsg');
       function ok(){ msg.textContent='Quote copied.'; }

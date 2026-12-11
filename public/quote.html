@@ -146,6 +146,9 @@ details p{margin:.4rem 0 0;font-family:var(--font-data);font-size:.78rem;color:v
       <label class="full">Customer address (optional, shown on the quote)<input id="caddr" type="text" maxlength="300" autocomplete="off" placeholder="Street, city, province, postal code"></label>
       <label>Quote number<input id="qno" type="text" autocomplete="off"></label>
       <label>Date<input id="qdate" type="date"></label>
+      <label>Follow up on<input id="fu" type="date"></label>
+      <label>Outcome<select id="fst"><option value="">Open (still to follow up)</option><option value="won">Won</option><option value="lost">Lost</option></select></label>
+      <div class="full" id="furow"><button type="button" data-d="3">In 3 days</button> <button type="button" data-d="7">In 1 week</button> <button type="button" data-d="14">In 2 weeks</button> <button type="button" data-d="0">Clear date</button> <span class="hint" id="fumsg">Open quotes with a follow-up date show on your Customers page when they are due.</span></div>
       <label>Prepared by<input id="qby" type="text" autocomplete="off" placeholder="Your name"></label>
       <label class="full">Your company details (shown at the top of the printed quote)<input id="qco" type="text" autocomplete="off" placeholder="Company name, address, phone"></label>
       <div class="full" id="defrow" hidden><button id="savedef" type="button">Save as my default details</button> <span class="hint" id="defmsg">Saves your name and company details to your login. New quotes on any device start with them.</span></div>
@@ -609,7 +612,7 @@ var DATA = [{"b":"Brother","m":"HL-L2405W","t":"Mono laser printer","p":null,"c"
       $('clientcard').hidden=false; clRender(); addrFill(); render();
       try{
         var op=localStorage.getItem('printer-client-open')||''; localStorage.removeItem('printer-client-open');
-        var pr=op.split(':'); if(pr[0]===TOOL&&CL[pr[1]]){ $('clsel').value=pr[1]; $('clsel').dispatchEvent(new Event('change')); }
+        var pr=op.split(':'); if(pr[0]===TOOL&&CL[pr[1]]){ window.WANTQ=pr[2]||''; $('clsel').value=pr[1]; $('clsel').dispatchEvent(new Event('change')); }
       }catch(e){}
     }).catch(function(){});
     $('clsel').addEventListener('change',function(){
@@ -622,6 +625,7 @@ var DATA = [{"b":"Brother","m":"HL-L2405W","t":"Mono laser printer","p":null,"c"
       $('cldel').hidden=!CUR; if(!CUR){ clMsg('No client selected. The quote below is not tied to a client.'); render(); return; }
       var c=CL[CUR];
       var ql=quotesOf(c);
+      if(window.WANTQ){ var wq=ql.filter(function(x){ return x.qid===window.WANTQ; }); if(wq.length) ql=wq; window.WANTQ=''; }
       if(ql.length){ try{ localStorage.setItem(KEY,JSON.stringify(ql[0])); }catch(e){} location.reload(); return; }
       S.cust=c.name; S.caddr=(c.contact&&c.contact.address)||''; $('caddr').value=S.caddr; save(); $('cust').value=c.name; totals(); render();
       clMsg('No quote saved for '+c.name+' in this tool yet. Add printers, then press Save to client.');
@@ -781,7 +785,8 @@ var DATA = [{"b":"Brother","m":"HL-L2405W","t":"Mono laser printer","p":null,"c"
     initParts();
     (function(){ var n=0,b=[]; DATA.forEach(function(p){ if(p.x) return; n++; if(b.indexOf(p.b)<0) b.push(p.b); }); var bl=b.length>1?b.slice(0,-1).join(', ')+' and '+b[b.length-1]:b.join(''); $('pickmsg').textContent=n.toLocaleString('en-US')+' models from '+bl+'.'; })();
     if(!S.qno) S.qno=newNo(); if(!S.qdate) S.qdate=today(); if(!S.qid) S.qid=newQid();
-    fill('cust','cust'); fill('caddr','caddr'); fill('qno','qno'); fill('qdate','qdate'); fill('qby','qby'); fill('qco','qco');
+    fill('cust','cust'); fill('caddr','caddr'); fill('qno','qno'); fill('qdate','qdate'); fill('qby','qby'); fill('qco','qco'); fill('fu','fu'); fill('fst','fst');
+    $('furow').addEventListener('click',function(e){ var b=e.target.closest('button[data-d]'); if(!b) return; var n=parseInt(b.getAttribute('data-d'),10), d=new Date(); if(n){ d.setDate(d.getDate()+n); S.fu=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); if(S.fst){ S.fst=''; $('fst').value=''; } } else S.fu=''; $('fu').value=S.fu; $('fumsg').textContent=n?'Follow-up set for '+S.fu+'.':'Follow-up date cleared.'; save(); });
     $('taxp').value=S.tax; $('taxp').addEventListener('input',function(){ S.tax=this.value; save(); totals(); });
     
     function sNorm(s){ return String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]/g,''); }
@@ -851,7 +856,7 @@ var DATA = [{"b":"Brother","m":"HL-L2405W","t":"Mono laser printer","p":null,"c"
     });
     function doClear(){
       S={cust:'',caddr:'',qid:newQid(),qno:newNo(),qdate:today(),qby:S.qby||'',qco:S.qco||'',tax:S.tax,lines:[]}; save();
-      $('cust').value=''; $('caddr').value=''; $('qno').value=S.qno; $('qdate').value=S.qdate; render(); $('copymsg').textContent='';
+      $('cust').value=''; $('caddr').value=''; $('qno').value=S.qno; $('qdate').value=S.qdate; $('fu').value=''; $('fst').value=''; render(); $('copymsg').textContent='';
     }
     CLEARFN=doClear;
     $('clear').addEventListener('click',function(){

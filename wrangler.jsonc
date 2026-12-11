@@ -13,7 +13,7 @@
   "r2_buckets": [
     { "binding": "BACKUPS", "bucket_name": "printer-tools-backups" }
   ],
-  "triggers": { "crons": ["17 9 * * *"] },
+  "triggers": { "crons": ["17 9 * * *", "17 14 * * *"] },
   "send_email": [
     { "name": "NOTIFY", "destination_address": "amirothomas@gmail.com" }
   ],

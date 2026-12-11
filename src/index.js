@@ -191,9 +191,42 @@ async function restoreBackup(env, date, scope, email) {
   return n;
 }
 
+// Daily follow-up reminder emails. Only runs when an unrestricted EMAIL send binding exists
+// (Workers Paid + Email Sending onboarded) and the user ticked "Email me a daily reminder".
+async function runReminders(env) {
+  if (!env.EMAIL) return 0;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Edmonton' });
+  let cursor, sent = 0;
+  do {
+    const l = await env.PRICES.list({ prefix: 'prof:', cursor });
+    for (const k of l.keys) {
+      try {
+        const email = k.name.slice(5);
+        const p = JSON.parse((await env.PRICES.get(k.name)) || 'null');
+        if (!p || !p.remind || !/^[^\s@]+@[^\s@]+$/.test(email)) continue;
+        const cl = (await env.PRICES.get('cl:' + email, 'json')) || {};
+        const due = [];
+        for (const c of Object.values(cl)) {
+          const qs = c.quotes ? Object.values(c.quotes) : (c.quote ? [c.quote] : []);
+          for (const q of qs) if (q && q.fu && q.fu <= today && !q.fst) due.push({ name: c.name, qno: q.qno || 'Quote', fu: q.fu });
+        }
+        if (!due.length) continue;
+        due.sort((a, b) => (a.fu < b.fu ? -1 : 1));
+        const lines = due.slice(0, 30).map((d) => '- ' + d.name + ', ' + d.qno + (d.fu < today ? ' (was due ' + d.fu + ')' : ' (due today)'));
+        const text = ['You have ' + due.length + ' quote' + (due.length === 1 ? '' : 's') + ' to follow up on:', '', ...lines, '', 'Open them here: https://tonerlyquotes.ca/customers.html', '', 'Mark a quote Won or Lost, or move its date, to stop these reminders. To turn the daily email off, untick it on the Customers page.'].join('\n');
+        await env.EMAIL.send({ to: email, from: { email: 'reminders@tonerlyquotes.ca', name: 'Tonerly Quotes' }, subject: due.length + ' quote follow-up' + (due.length === 1 ? '' : 's') + ' due', text });
+        sent++;
+      } catch (e) { /* skip this user */ }
+    }
+    cursor = l.list_complete ? undefined : l.cursor;
+  } while (cursor);
+  return sent;
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {
+      if (event.cron === '17 14 * * *') { try { await runReminders(env); } catch (e) {} return; }
       try { await runBackup(env); await pruneBackups(env, 30); }
       catch (e) { await notify(env, 'Tonerly backup FAILED', String(e && e.message || e)); }
     })());
@@ -422,6 +455,18 @@ export default {
             if (left.length) rec.quote = left[0]; else delete rec.quote;
           }
         }
+        if (body.fup && typeof body.fup === 'object' && typeof body.fup.qid === 'string' && /^q[a-z0-9]{1,24}$/.test(body.fup.qid)) {
+          const fqid = body.fup.qid;
+          const fu = typeof body.fup.fu === 'string' && /^\d{4}-\d\d-\d\d$/.test(body.fup.fu) ? body.fup.fu : '';
+          const fst = body.fup.fst === 'won' || body.fup.fst === 'lost' ? body.fup.fst : '';
+          const applyFup = (q) => {
+            if (!q || typeof q !== 'object') return;
+            if (body.fup.fu !== undefined) { if (fu) q.fu = fu; else delete q.fu; }
+            if (body.fup.fst !== undefined) { if (fst) q.fst = fst; else delete q.fst; }
+          };
+          if (rec.quotes && rec.quotes[fqid]) applyFup(rec.quotes[fqid]);
+          if (rec.quote && (rec.quote.qid || 'q0') === fqid) applyFup(rec.quote);
+        }
         all[id] = rec;
         await env.PRICES.put(ck, JSON.stringify(all));
         return json({ ok: true });
@@ -434,14 +479,17 @@ export default {
       if (request.method === 'GET') {
         let p = null;
         try { p = JSON.parse((await env.PRICES.get(profKey)) || 'null'); } catch (e) {}
-        return json({ by: (p && p.by) || '', company: (p && p.company) || '' });
+        return json({ by: (p && p.by) || '', company: (p && p.company) || '', remind: !!(p && p.remind), canRemind: !!env.EMAIL });
       }
       if (request.method === 'PUT') {
         let body;
         try { body = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
         const by = typeof body.by === 'string' ? body.by.trim().slice(0, 120) : '';
         const company = typeof body.company === 'string' ? body.company.trim().slice(0, 600) : '';
-        await env.PRICES.put(profKey, JSON.stringify({ by, company }));
+        let old = null;
+        try { old = JSON.parse((await env.PRICES.get(profKey)) || 'null'); } catch (e) {}
+        const remind = typeof body.remind === 'boolean' ? body.remind : !!(old && old.remind);
+        await env.PRICES.put(profKey, JSON.stringify({ by, company, remind }));
         return json({ ok: true });
       }
       return json({ error: 'method not allowed' }, 405);

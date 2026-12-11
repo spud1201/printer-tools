@@ -163,6 +163,12 @@ h2.coll button[aria-expanded=false] .chev{transform:rotate(-90deg)}
     <div class="hint" id="fmsg" role="status">Saved to your login, so only you see your customers.</div>
     </div>
   </section>
+  <section class="card" id="fucard" aria-label="Quote follow-ups" hidden>
+    <h2 style="margin:0 0 6px;font-size:1.1rem">Follow-ups</h2>
+    <div id="fulist"></div>
+    <label id="remwrap" hidden style="margin-top:10px"><input type="checkbox" id="remchk" style="width:auto"> Email me a daily reminder when quotes are due</label>
+    <div class="hint" id="fumsg2" role="status"></div>
+  </section>
   <section class="card" aria-label="Customer list">
     <div class="seg" id="seg" role="group" aria-label="Filter by status"><button type="button" data-s="all" aria-pressed="true">All</button><button type="button" data-s="quoted" aria-pressed="false">Quoted</button><button type="button" data-s="buying" aria-pressed="false">Buying</button></div>
     <label>Search customers<input type="search" id="q" placeholder="Name, contact, phone or email" autocomplete="off"></label>
@@ -237,8 +243,48 @@ h2.coll button[aria-expanded=false] .chev{transform:rotate(-90deg)}
       api('DELETE','?id='+encodeURIComponent(id)).then(function(){ delete CL[id]; if(EDIT===id) fillForm(''); render(); msg(c.name+' deleted.'); }).catch(function(){ msg('Could not delete. Try again.'); });
     }
   });
+  function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  function fuItems(){
+    var out=[];
+    Object.keys(CL).forEach(function(id){
+      var c=CL[id], qs=c.quotes?Object.keys(c.quotes).map(function(k){ var q=c.quotes[k]; if(q&&!q.qid) q.qid=k; return q; }):(c.quote?[c.quote]:[]);
+      qs.forEach(function(q){ if(q&&q.fu&&!q.fst) out.push({id:id,c:c,q:q,qid:q.qid||'q0'}); });
+    });
+    out.sort(function(a,b){ return a.q.fu<b.q.fu?-1:a.q.fu>b.q.fu?1:0; });
+    return out;
+  }
+  function renderFu(){
+    var it=fuItems(), t=ymd(new Date());
+    $('fucard').hidden=!it.length&&$('remwrap').hidden;
+    $('fulist').innerHTML=it.length?it.map(function(x,i){
+      var late=x.q.fu<t, today=x.q.fu===t;
+      var tag='<span class="tag" style="'+(late?'background:var(--warn-bg);color:var(--warn-ink)':'')+'">'+(late?'Overdue, ':today?'Due today, ':'')+esc(x.q.fu)+'</span>';
+      return '<div class="cust" style="padding:10px 0;border-top:1px solid var(--line,#ddd)" data-i="'+i+'"><b>'+esc(x.c.name)+'</b> · '+esc(x.q.qno||'Quote')+' '+tag+'<div class="btns"><button type="button" data-f="open">Open quote</button><button type="button" data-f="snz">+3 days</button><button type="button" data-f="won">Won</button><button type="button" data-f="lost">Lost</button></div></div>';
+    }).join(''):'<div class="hint">No quotes waiting for a follow-up. Set a Follow up date on a quote to see it here.</div>';
+    window.FUIT=it;
+  }
+  $('fulist').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-f]'); if(!b) return;
+    var x=window.FUIT[parseInt(b.closest('[data-i]').getAttribute('data-i'),10)], a=b.getAttribute('data-f'); if(!x) return;
+    if(a==='open'){ try{ localStorage.setItem('printer-client-quote',x.id); localStorage.setItem('printer-client-open','quote:'+x.id+':'+x.qid); }catch(z){} location.href='quote.html'; return; }
+    var fup={qid:x.qid};
+    if(a==='snz'){ var d=new Date(); d.setDate(d.getDate()+3); fup.fu=ymd(d); } else fup.fst=a;
+    api('PUT','',{id:x.id,name:x.c.name,fup:fup}).then(function(){
+      if(a==='snz'){ x.q.fu=fup.fu; } else x.q.fst=a;
+      $('fumsg2').textContent=a==='snz'?'Moved to '+fup.fu+'.':'Marked '+a+'.'; renderFu();
+    }).catch(function(){ $('fumsg2').textContent='Could not update. Try again.'; });
+  });
+  fetch('/api/profile',{headers:{accept:'application/json'}}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+    if(!j||!j.canRemind) return; $('remwrap').hidden=false; $('remchk').checked=!!j.remind; renderFu();
+  }).catch(function(){});
+  $('remchk').addEventListener('change',function(){
+    var on=this.checked;
+    fetch('/api/profile',{headers:{accept:'application/json'}}).then(function(r){ return r.json(); }).then(function(p){
+      return fetch('/api/profile',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({by:p.by||'',company:p.company||'',remind:on})});
+    }).then(function(r){ if(!r.ok) throw 0; $('fumsg2').textContent=on?'Daily reminder on.':'Daily reminder off.'; }).catch(function(){ $('fumsg2').textContent='Could not save that. Try again.'; });
+  });
   render();
-  api('GET').then(function(j){ CL=j.clients||{}; LOADED=true; render(); }).catch(function(){ LOADED=true; $('count').textContent='Could not load customers. Reload the page.'; });
+  api('GET').then(function(j){ CL=j.clients||{}; LOADED=true; render(); renderFu(); }).catch(function(){ LOADED=true; $('count').textContent='Could not load customers. Reload the page.'; });
 })();
 </script>
 <script>

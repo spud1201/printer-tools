@@ -7,7 +7,7 @@ input{font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px;flex:1;mi
 <body><main><p><a href="tools.html">&larr; Back to tools</a></p><h1>Approve access</h1>
 <section><h2>Waiting for approval</h2><div id="p" class="m">Loading…</div></section>
 <section><h2>Approved people</h2><div id="a" class="m">Loading…</div>
-<div class="r"><input id="n" type="email" placeholder="Add an email directly"><button id="add">Approve</button></div></section>
+<div class="r"><input id="n" type="email" placeholder="Add an email directly"><button id="add">Approve</button><button id="addt" class="g">30-day trial</button></div></section>
 <section><h2>Part number reports</h2><div id="fb" class="m">Loading…</div></section>
 <section><h2>Backups</h2><p class="m">A copy of all dealer data (prices, customers, quotes, logos and the approved list) is saved every night and kept for 30 days. Restoring first saves a copy of the current data.</p>
 <div class="r"><button id="bk">Back up now</button></div>
@@ -18,11 +18,13 @@ input{font:inherit;padding:8px;border:1px solid #bbb;border-radius:8px;flex:1;mi
 function $(i){return document.getElementById(i)}
 function row(e,btns){var d=document.createElement('div');d.className='r';var s=document.createElement('span');s.className='e';s.textContent=e;d.appendChild(s);var w=document.createElement('span');btns.forEach(function(b){var x=document.createElement('button');x.textContent=b[0];if(b[2])x.className='g';x.onclick=function(){act(b[1],e)};x.style.marginLeft='6px';w.appendChild(x)});d.appendChild(w);return d}
 function act(a,e){fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:a,email:e})}).then(function(r){return r.json()}).then(function(j){$('msg').textContent=j.ok?'Saved.':(j.error||'Failed');load()}).catch(function(){$('msg').textContent='Failed'})}
-function fill(el,list,btns,none){el.textContent='';if(!list.length){el.textContent=none;return}list.forEach(function(e){el.appendChild(row(e,btns))})}
+function tag(i){if(!i)return '';var d=i.exp?new Date(i.exp).toISOString().slice(0,10):'';return i.src==='trial'?'Free trial, ends '+d:i.src==='stripe'?'Subscriber, paid to '+d:'Approved, no expiry'}
+function fill(el,list,btns,none,info){el.textContent='';if(!list.length){el.textContent=none;return}list.forEach(function(e){var r=row(e,btns);if(info&&info[e]){var t=document.createElement('div');t.className='m';t.style.cssText='flex-basis:100%;font-size:13px';t.textContent=tag(info[e]);r.appendChild(t)}el.appendChild(r)})}
 function load(){fetch('/api/admin').then(function(r){return r.json()}).then(function(j){
-fill($('p'),j.pending||[],[['Approve','approve'],['Deny','deny',1]],'No one is waiting.');
-fill($('a'),j.approved||[],[['Remove','revoke',1]],'No one approved yet (you always have access).')}).catch(function(){$('p').textContent='Could not load'})}
+fill($('p'),j.pending||[],[['30-day trial','trial'],['Approve','approve',1],['Deny','deny',1]],'No one is waiting.');
+fill($('a'),j.approved||[],[['Remove','revoke',1]],'No one approved yet (you always have access).',j.info)}).catch(function(){$('p').textContent='Could not load'})}
 $('add').onclick=function(){var v=$('n').value.trim();if(v){act('approve',v);$('n').value=''}};
+$('addt').onclick=function(){var v=$('n').value.trim();if(v){act('trial',v);$('n').value=''}};
 function esc(s){return String(s==null?'':s)}
 function loadFb(){fetch('/api/feedback').then(function(r){return r.json()}).then(function(j){var el=$('fb');el.textContent='';var L=j.items||[];if(!L.length){el.textContent='No reports.';return}
 L.forEach(function(o){var d=document.createElement('div');d.className='r';var s=document.createElement('span');s.className='e';

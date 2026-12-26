@@ -123,7 +123,7 @@ async function stripeWebhook(request, env, ctx) {
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 200 && end && inv.amount_paid > 0) {
       const ttl = Math.min(Math.max(Math.floor(end - Date.now() / 1000) + 3 * 86400, 86400), 400 * 86400);
       const cur = await env.PRICES.getWithMetadata('ok:' + email);
-      const manual = cur.value !== null && !(cur.metadata && cur.metadata.src === 'stripe');
+      const manual = cur.value !== null && !(cur.metadata && (cur.metadata.src === 'stripe' || cur.metadata.src === 'trial'));
       if (!manual) {
         await env.PRICES.put('ok:' + email, '1', { expirationTtl: ttl, metadata: { src: 'stripe' } });
         await env.PRICES.delete('pend:' + email);
@@ -223,6 +223,19 @@ async function runReminders(env) {
   return sent;
 }
 
+function trialEndedPage(email) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Free trial ended – Tonerly Quotes</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#1b2733;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
+.c{background:#fff;border-radius:12px;padding:28px;max-width:440px;box-shadow:0 2px 12px rgba(0,0,0,.08)}h1{font-size:20px;margin:0 0 12px}p{line-height:1.5;margin:8px 0}a{color:#0b5cad}
+.b{display:block;text-align:center;background:#2a59d6;color:#fff;text-decoration:none;padding:12px;border-radius:8px;margin:10px 0;font-weight:600}.b.g{background:#fff;color:#2a59d6;border:1px solid #2a59d6}</style></head>
+<body><div class="c"><h1>Your free trial has ended</h1><p>Thanks for trying Tonerly Quotes. Your quotes, customers and prices are saved and will be here when you subscribe.</p>
+<a class="b" href="https://buy.stripe.com/bJe7sE0dy5Gd3nHfhnc7u01">Subscribe monthly, $19.99 CAD</a>
+<a class="b g" href="https://buy.stripe.com/cNi00ce4oc4B0bv6KRc7u00">Subscribe yearly, $199.90 CAD</a>
+<p><b>Important:</b> pay with <b>${esc(email)}</b>, the email you sign in with. Access turns on automatically after payment. Reload this page once you have paid.</p>
+<p>Questions? <a href="mailto:sales@tonerlyquotes.ca">sales@tonerlyquotes.ca</a> &middot; <a href="/cdn-cgi/access/logout">Sign out</a></p></div></body></html>`;
+  return new Response(html, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 export default {
   async scheduled(event, env, ctx) {
     ctx.waitUntil((async () => {
@@ -245,6 +258,11 @@ export default {
     // Approval gate: anyone can sign in with an email code, but only approved people get in.
     const admin = isAdmin(email, env);
     if (!admin && !(await env.PRICES.get('ok:' + email))) {
+      if (await env.PRICES.get('trial:' + email)) {
+        if (url.pathname === '/api/me') return json({ email, approved: false, admin: false, trialEnded: true });
+        if (isApi) return json({ error: 'trial ended' }, 403);
+        return (request.headers.get('accept') || '').includes('text/html') ? trialEndedPage(email) : new Response('Free trial ended', { status: 403 });
+      }
       if (!(await env.PRICES.get('pend:' + email))) {
         await env.PRICES.put('pend:' + email, JSON.stringify({ t: Date.now() }), { expirationTtl: 60 * 86400 });
         ctx.waitUntil(notify(env, 'New access request: ' + email, email + ' has asked for access to Tonerly Quotes.\n\nApprove or deny: https://tonerlyquotes.ca/admin.html'));
@@ -298,7 +316,9 @@ export default {
       if (!admin) return json({ error: 'forbidden' }, 403);
       if (request.method === 'GET') {
         const names = async (p) => (await env.PRICES.list({ prefix: p, limit: 1000 })).keys.map((k) => k.name.slice(p.length)).sort();
-        return json({ pending: await names('pend:'), approved: await names('ok:') });
+        const info = {};
+        for (const k of (await env.PRICES.list({ prefix: 'ok:', limit: 1000 })).keys) info[k.name.slice(3)] = { src: (k.metadata && k.metadata.src) || 'manual', exp: k.expiration ? k.expiration * 1000 : 0 };
+        return json({ pending: await names('pend:'), approved: await names('ok:'), info });
       }
       if (request.method === 'POST') {
         let b;
@@ -306,6 +326,17 @@ export default {
         const target = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target) || target.length > 200) return json({ error: 'bad email' }, 400);
         if (b.action === 'approve') { await env.PRICES.put('ok:' + target, '1'); await env.PRICES.delete('pend:' + target); return json({ ok: true }); }
+        if (b.action === 'trial') {
+          const days = Math.min(Math.max(parseInt(b.days, 10) || 30, 1), 90);
+          const cur = await env.PRICES.getWithMetadata('ok:' + target);
+          if (cur.value !== null && !(cur.metadata && cur.metadata.src === 'trial')) return json({ error: 'That email already has access.' }, 400);
+          if (cur.value === null && (await env.PRICES.get('trial:' + target))) return json({ error: 'That email already had a free trial.' }, 400);
+          const exp = Date.now() + days * 86400000;
+          await env.PRICES.put('ok:' + target, '1', { expirationTtl: days * 86400, metadata: { src: 'trial', exp } });
+          await env.PRICES.put('trial:' + target, String(exp), { expirationTtl: 400 * 86400 });
+          await env.PRICES.delete('pend:' + target);
+          return json({ ok: true });
+        }
         if (b.action === 'deny') { await env.PRICES.delete('pend:' + target); return json({ ok: true }); }
         if (b.action === 'revoke') { await env.PRICES.delete('ok:' + target); return json({ ok: true }); }
         return json({ error: 'bad action' }, 400);
